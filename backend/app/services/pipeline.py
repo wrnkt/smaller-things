@@ -63,6 +63,69 @@ def _run_scraper(source: IngestSource):
         else:
             return iter([])
 
+    elif stype == "instagram":
+        from .scrapers.instagram import scrape_instagram
+        return scrape_instagram(cfg)
+
+    elif stype == "rss":
+        from .scrapers.rss import scrape_rss
+        return scrape_rss(
+            url               = cfg.get("url", ""),
+            max_items         = cfg.get("max_items", 20),
+            min_content_words = cfg.get("min_content_words", 50),
+            include_summary   = cfg.get("include_summary", True),
+            since_days        = cfg.get("since_days", 30),
+        )
+
+    elif stype == "podcast":
+        from .scrapers.podcast import scrape_podcast
+        return scrape_podcast(
+            rss_url         = cfg.get("rss_url", ""),
+            max_episodes    = cfg.get("max_episodes", 5),
+            mode            = cfg.get("mode", "show_notes"),
+            min_notes_words = cfg.get("min_notes_words", 100),
+            whisper_model   = cfg.get("whisper_model", "tiny"),
+        )
+
+    elif stype == "twitter":
+        from .scrapers.twitter import scrape_twitter
+        return scrape_twitter(cfg)
+
+    elif stype == "substack":
+        from .scrapers.substack import scrape_substack
+        return scrape_substack(
+            publication   = cfg.get("publication", ""),
+            custom_domain = cfg.get("custom_domain", ""),
+            max_posts     = cfg.get("max_posts", 10),
+            min_words     = cfg.get("min_words", 150),
+            since_days    = cfg.get("since_days", 60),
+            full_content  = cfg.get("full_content", False),
+        )
+
+    elif stype == "hn":
+        from .scrapers.hn import scrape_hn
+        return scrape_hn(
+            type                   = cfg.get("type", "top"),
+            search_query           = cfg.get("search_query", ""),
+            min_points             = cfg.get("min_points", 100),
+            limit                  = cfg.get("limit", 30),
+            include_comments       = cfg.get("include_comments", True),
+            min_comment_points     = cfg.get("min_comment_points", 20),
+            max_comments_per_story = cfg.get("max_comments_per_story", 5),
+            tags                   = cfg.get("tags", []),
+        )
+
+    elif stype == "wikipedia":
+        from .scrapers.wikipedia import scrape_wikipedia
+        return scrape_wikipedia(
+            mode        = cfg.get("mode", "did_you_know"),
+            categories  = cfg.get("categories", []),
+            articles    = cfg.get("articles", []),
+            max_items   = cfg.get("max_items", 20),
+            language    = cfg.get("language", "en"),
+            chunk_words = cfg.get("chunk_words", 150),
+        )
+
     else:
         logger.warning(f"Unknown source type: {stype}")
         return iter([])

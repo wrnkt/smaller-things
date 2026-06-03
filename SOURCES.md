@@ -4,13 +4,13 @@
 1. [x] Reddit
 2. [x] Books (PDF + EPUB)
 3. [x] YouTube
-4. [ ] Instagram Reels
-5. [ ] Newsletters / RSS feeds
-6. [ ] Podcasts (RSS + audio transcription)
-7. [ ] Twitter/X threads
-8. [ ] Substack
-9. [ ] Hacker News (Show HN, Ask HN)
-10. [ ] Wikipedia (featured articles, "Did you know")
+4. [x] Instagram Reels
+5. [x] RSS / Newsletter
+6. [x] Podcasts (show notes + audio transcription)
+7. [x] Twitter/X threads
+8. [x] Substack
+9. [x] Hacker News
+10. [x] Wikipedia
 
 ## Notes per source
 - **Reddit**: Free JSON API, no key needed. Target: r/productivity, r/lifehacks, r/EatCheapAndHealthy, r/personalfinance, r/sleep, r/fitness, r/relationship_advice, r/cookingforbeginners

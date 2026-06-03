@@ -75,7 +75,8 @@ def list_sources(db: Session = Depends(get_db), _=Depends(require_admin)):
 
 @router.post("/sources", response_model=SourceOut, status_code=201)
 def create_source(data: SourceIn, db: Session = Depends(get_db), _=Depends(require_admin)):
-    if data.source_type not in ("reddit", "youtube", "book", "rss", "hn"):
+    if data.source_type not in ("reddit", "youtube", "book", "rss", "hn",
+                                  "instagram", "podcast", "twitter", "substack", "wikipedia"):
         raise HTTPException(400, f"Unknown source_type: {data.source_type}")
     s = IngestSource(**data.model_dump())
     db.add(s)

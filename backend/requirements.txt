@@ -24,3 +24,4 @@ feedparser>=6.0.11
 
 # Optional: local Whisper transcription (heavy — only install if needed)
 # openai-whisper>=20231117
+# ffmpeg must be installed as a system package for Whisper audio extraction
