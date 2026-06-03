@@ -21,5 +21,5 @@ def get_db():
 
 
 def init_db():
-    from .models import user, tidbit  # noqa — registers models
+    from .models import user, tidbit, ingest  # noqa — registers models
     Base.metadata.create_all(bind=engine)

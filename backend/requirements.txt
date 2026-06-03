@@ -13,3 +13,14 @@ stripe==10.12.0
 python-dotenv==1.0.1
 aiosqlite==0.20.0
 greenlet==3.1.1
+
+# Scrapers
+youtube-transcript-api>=0.6.2
+yt-dlp>=2024.1.0
+pypdf>=3.17.0
+ebooklib>=0.18
+beautifulsoup4>=4.12.3
+feedparser>=6.0.11
+
+# Optional: local Whisper transcription (heavy — only install if needed)
+# openai-whisper>=20231117

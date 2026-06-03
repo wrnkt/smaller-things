@@ -1,0 +1,58 @@
+name: Weekly ingest pipeline
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"   # Every Sunday at 3am UTC
+  workflow_dispatch:        # Manual trigger from GitHub UI
+    inputs:
+      source_id:
+        description: "Source ID to run (leave blank for all due sources)"
+        required: false
+      force:
+        description: "Force run all enabled sources"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Dry run (no Claude, no DB writes)"
+        type: boolean
+        default: false
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run pipeline
+        env:
+          DATABASE_URL:        ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY:   ${{ secrets.ANTHROPIC_API_KEY }}
+          SECRET_KEY:          ${{ secrets.SECRET_KEY }}
+        run: |
+          ARGS=""
+          if [ -n "${{ github.event.inputs.source_id }}" ]; then
+            ARGS="$ARGS --source-id ${{ github.event.inputs.source_id }}"
+          fi
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            ARGS="$ARGS --force"
+          fi
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          python ../scripts/run_pipeline.py $ARGS
+
+      - name: Notify on failure
+        if: failure()
+        run: echo "Pipeline failed — check logs above"

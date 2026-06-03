@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from typing import Optional
 from .database import init_db
 from .config import settings
-from .routers import auth, tidbits, feed, users, payments
+from .routers import auth, tidbits, feed, users, payments, ingest
 from .auth import require_admin
 from .services.ai import generate_tidbit
 
@@ -28,6 +28,7 @@ app.include_router(tidbits.router)
 app.include_router(feed.router)
 app.include_router(users.router)
 app.include_router(payments.router)
+app.include_router(ingest.router)
 
 
 @app.on_event("startup")
