@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { auth, users, feed as feedApi, tidbits as tidbitApi, ai as aiApi, payments } from "./lib/api.js";
 import AdminIngest from "./AdminIngest.jsx";
+import { parseText } from "./lib/nlp.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -495,6 +496,32 @@ function Feed({ user, setView, showToast }) {
   );
 }
 
+function EntityChips({ text }) {
+  const { people, places, numbers } = parseText(text);
+  const chips = [
+    ...numbers.map(v => ({ label: v, kind: "number" })),
+    ...people.map(v  => ({ label: v, kind: "person" })),
+    ...places.map(v  => ({ label: v, kind: "place"  })),
+  ];
+  if (!chips.length) return null;
+
+  const kindStyle = {
+    number: { background: "#eef6ff", color: "#1a4f7a" },
+    person: { background: "#fef3e2", color: "#8a5000" },
+    place:  { background: "#e8f4e8", color: "#2a6b2a" },
+  };
+
+  return (
+    <div style={{ display:"flex", flexWrap:"wrap", gap:"6px", margin:"12px 0 18px" }}>
+      {chips.map((c, i) => (
+        <span key={i} style={{ ...mono, fontSize:"10px", letterSpacing:"0.06em", padding:"3px 8px", borderRadius:"2px", ...kindStyle[c.kind] }}>
+          {c.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function FeedCard({ tidbit, onDone, onSave, onSkip }) {
   const [leaving, setLeaving] = useState(false);
   const act = fn => { setLeaving(true); setTimeout(fn, 320); };
@@ -502,7 +529,8 @@ function FeedCard({ tidbit, onDone, onSave, onSkip }) {
     <div style={{ background:"#fff", border:`1.5px solid ${BORDER}`, borderRadius:"2px", padding:"28px 32px 24px", marginBottom:"16px", opacity:leaving?0:1, transform:leaving?"translateX(20px)":"translateX(0)", transition:"opacity 0.32s ease, transform 0.32s ease" }}>
       <div style={{ marginBottom:"12px" }}><Tag topic={tidbit.topic} type={tidbit.type}/></div>
       <h3 style={{ ...serif, fontSize:"19px", fontWeight:700, color:DARK, margin:"0 0 10px", lineHeight:1.3, letterSpacing:"-0.01em" }}>{tidbit.title}</h3>
-      <p style={{ ...bodyF, fontSize:"15px", color:"#5a5450", lineHeight:1.7, margin:"0 0 22px" }}>{tidbit.body}</p>
+      <p style={{ ...bodyF, fontSize:"15px", color:"#5a5450", lineHeight:1.7, margin:"0 0 0" }}>{tidbit.body}</p>
+      <EntityChips text={tidbit.body} />
       <div style={{ display:"flex", gap:"10px", alignItems:"center" }}>
         <Btn variant="primary" small onClick={()=>act(onDone)}>✓ Done it</Btn>
         <Btn variant="ghost"   small onClick={()=>act(onSave)}>↓ Save</Btn>
