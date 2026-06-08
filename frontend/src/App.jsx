@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { auth, users, feed as feedApi, tidbits as tidbitApi, ai as aiApi, payments } from "./lib/api.js";
 import AdminIngest from "./AdminIngest.jsx";
-import { parseText } from "./lib/nlp.js";
+import { parseText, extractNouns } from "./lib/nlp.js";
+import { FEATURES } from "./lib/features.js";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -498,10 +499,13 @@ function Feed({ user, setView, showToast }) {
 
 function EntityChips({ text }) {
   const { people, places, numbers } = parseText(text);
+  const nouns = FEATURES.NLP_NOUNS ? extractNouns(text) : [];
+
   const chips = [
     ...numbers.map(v => ({ label: v, kind: "number" })),
     ...people.map(v  => ({ label: v, kind: "person" })),
     ...places.map(v  => ({ label: v, kind: "place"  })),
+    ...nouns.map(v   => ({ label: v, kind: "noun"   })),
   ];
   if (!chips.length) return null;
 
@@ -509,6 +513,7 @@ function EntityChips({ text }) {
     number: { background: "#eef6ff", color: "#1a4f7a" },
     person: { background: "#fef3e2", color: "#8a5000" },
     place:  { background: "#e8f4e8", color: "#2a6b2a" },
+    noun:   { background: "#f5f5f5", color: "#555"    },
   };
 
   return (

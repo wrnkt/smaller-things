@@ -8,6 +8,8 @@ import {
   SOURCE_TYPES, SOURCE_TYPE_LABELS, SOURCE_TYPE_ICONS, DEFAULT_CONFIGS,
   SUGGESTED_SUBREDDITS, SUGGESTED_PODCASTS, SUGGESTED_SUBSTACKS, SUGGESTED_TWITTER, SUGGESTED_WIKIPEDIA,
 } from "./lib/ingest-api.js";
+import { suggestTopics, scoreActionability } from "./lib/nlp.js";
+import { FEATURES } from "./lib/features.js";
 
 const ACCENT = "#c97b2a", DARK = "#1a1714", CREAM = "#faf8f5", BORDER = "#e8e2d9", MUTED = "#7a7470";
 const ALL_TOPICS = ["Health","Home","Productivity","Finance","Relationships","Food","Sleep","Focus","Cooking"];
@@ -367,12 +369,19 @@ function SourcesList({ onAdd, showToast }) {
 // ── Jobs tab ──────────────────────────────────────────────────────────────────
 
 function JobsList() {
-  const [jobs,     setJobs]     = useState([]);
-  const [loading,  setLoading]  = useState(true);
-  const [expanded, setExpanded] = useState(null);
+  const [jobs,        setJobs]       = useState([]);
+  const [sourcesById, setSourcesById] = useState({});
+  const [loading,     setLoading]    = useState(true);
+  const [expanded,    setExpanded]   = useState(null);
 
   useEffect(() => {
-    ingestApi.listJobs().then(setJobs).catch(console.error).finally(()=>setLoading(false));
+    Promise.all([ingestApi.listJobs(), ingestApi.listSources()])
+      .then(([j, s]) => {
+        setJobs(j);
+        setSourcesById(Object.fromEntries(s.map(src => [src.id, src])));
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) return <div style={{ ...mono, fontSize:"12px", color:"#bbb", padding:"24px 0" }}>Loading…</div>;
@@ -399,14 +408,42 @@ function JobsList() {
               {j.status==="failed" && <span title={j.error_log} style={{ ...mono, fontSize:"11px", color:"#c0392b", cursor:"help" }}>ⓘ</span>}
             </div>
           </div>
-          {expanded===j.id && <CandidateDrawer jobId={j.id}/>}
+          {expanded===j.id && <CandidateDrawer jobId={j.id} sourceTopics={sourcesById[j.source_id]?.topics ?? []}/>}
         </div>
       ))}
     </div>
   );
 }
 
-function CandidateDrawer({ jobId }) {
+function ActionabilityBadge({ score }) {
+  const pct = Math.round(score * 100);
+  const color = pct >= 70 ? "#2a6b2a" : pct >= 45 ? "#8a5000" : "#c0392b";
+  const bg    = pct >= 70 ? "#e8f4e8"  : pct >= 45 ? "#fef3e2"  : "#fff0f0";
+  return (
+    <span title="Compromise actionability score" style={{ ...mono, fontSize:"9px", letterSpacing:"0.06em", padding:"2px 7px", borderRadius:"2px", background:bg, color, flexShrink:0 }}>
+      ⚡ {pct}
+    </span>
+  );
+}
+
+function TopicSuggestions({ text, sourceTopics = [] }) {
+  const suggested = suggestTopics(text);
+  if (!suggested.length) return null;
+  return (
+    <div style={{ display:"flex", flexWrap:"wrap", gap:"4px", marginTop:"6px" }}>
+      {suggested.map(t => {
+        const matched = sourceTopics.includes(t);
+        return (
+          <span key={t} title={matched ? "Matches source topics" : "Not in source topics"} style={{ ...mono, fontSize:"9px", letterSpacing:"0.06em", padding:"2px 6px", borderRadius:"2px", background: matched ? "#e8f4e8" : "#fff8f0", color: matched ? "#2a6b2a" : ACCENT, border: `1px solid ${matched ? "#b8ddb8" : "#e8c490"}` }}>
+            {t}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function CandidateDrawer({ jobId, sourceTopics = [] }) {
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -417,10 +454,18 @@ function CandidateDrawer({ jobId }) {
       <div style={{ ...mono, fontSize:"10px", letterSpacing:"0.1em", textTransform:"uppercase", color:MUTED, marginBottom:"10px" }}>Candidates ({candidates.length})</div>
       {loading && <Skeleton mb="8px"/>}
       {candidates.map(c=>(
-        <div key={c.id} style={{ display:"flex", gap:"10px", alignItems:"flex-start", padding:"8px 10px", background:"#fff", border:`1px solid ${BORDER}`, borderRadius:"2px", marginBottom:"5px" }}>
-          <span style={{ ...mono, fontSize:"9px", textTransform:"uppercase", padding:"2px 7px", borderRadius:"2px", flexShrink:0, marginTop:"2px", background:c.status==="processed"?"#e8f4e8":c.status==="skipped"?"#f5f5f5":"#fef3e2", color:c.status==="processed"?"#2a6b2a":c.status==="skipped"?"#888":"#8a5000" }}>{c.status}</span>
-          <div style={{ flex:1, ...bodyF, fontSize:"12px", color:MUTED, lineHeight:1.5 }}>{c.raw_text}</div>
-          {c.tidbit_id && <span style={{ ...mono, fontSize:"9px", color:ACCENT, flexShrink:0 }}>→ #{c.tidbit_id}</span>}
+        <div key={c.id} style={{ padding:"8px 10px", background:"#fff", border:`1px solid ${BORDER}`, borderRadius:"2px", marginBottom:"5px" }}>
+          <div style={{ display:"flex", gap:"10px", alignItems:"flex-start" }}>
+            <span style={{ ...mono, fontSize:"9px", textTransform:"uppercase", padding:"2px 7px", borderRadius:"2px", flexShrink:0, marginTop:"2px", background:c.status==="processed"?"#e8f4e8":c.status==="skipped"?"#f5f5f5":"#fef3e2", color:c.status==="processed"?"#2a6b2a":c.status==="skipped"?"#888":"#8a5000" }}>{c.status}</span>
+            <div style={{ flex:1, ...bodyF, fontSize:"12px", color:MUTED, lineHeight:1.5 }}>{c.raw_text}</div>
+            <div style={{ display:"flex", flexDirection:"column", gap:"4px", alignItems:"flex-end", flexShrink:0 }}>
+              {c.tidbit_id && <span style={{ ...mono, fontSize:"9px", color:ACCENT }}>→ #{c.tidbit_id}</span>}
+              {FEATURES.NLP_ACTIONABILITY && <ActionabilityBadge score={scoreActionability(c.raw_text)}/>}
+            </div>
+          </div>
+          {FEATURES.NLP_TOPIC_SUGGEST && (
+            <TopicSuggestions text={c.raw_text} sourceTopics={sourceTopics}/>
+          )}
         </div>
       ))}
     </div>
